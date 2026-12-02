@@ -274,6 +274,19 @@ make sync-bib                  # regenerate the copies
 
 Never resolve it by editing the copy, and never by deleting their entries.
 
+### Whitespace in .tex files
+
+The `.tex` sources are edited in an editor, on Overleaf and by agents, and only
+some of these run a formatter. A re-indent of lines someone else also touched
+conflicts on every pull, even though nothing changed. So:
+
+- Never auto-format `.tex` or `.bib` files. `.vscode/settings.json` turns off
+  format-on-save for LaTeX in this workspace; do not run `tex-fmt` or
+  `latexindent` over a file as part of another change.
+- Change indentation only on lines whose content you change.
+- If a file really needs reformatting, do it in a commit of its own, on a branch
+  that merges quickly, with no other change in it.
+
 ## Staying in sync with the template
 
 This repository was generated from `paper-template`, and the link is **two-way**.
