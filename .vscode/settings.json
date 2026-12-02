@@ -1,0 +1,10 @@
+{
+  // No format-on-save for LaTeX or BibTeX. The .tex sources are edited from
+  // several places (VS Code/Cursor, Overleaf, agents), and only some of them
+  // run a formatter; re-indenting on save turns every edit into whitespace
+  // churn that conflicts with everyone else's. Format by hand if you must,
+  // in a commit of its own. See AGENTS.md, "Whitespace in .tex files".
+  "[tex][latex][latex-class][latex-package][latex-expl3][bibtex]": {
+    "editor.formatOnSave": false
+  }
+}
