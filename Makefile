@@ -132,30 +132,9 @@ notes:  ## serve the MyST notes site (needs: npm install -g mystmd)
 wordcount:  ## word count for docs/$(PAPER)
 	cd docs/$(PAPER) && texcount -inc -sum main.tex
 
-diff:  ## latexdiff docs/$(PAPER) against OLD=<git-ref>
+diff:  ## changes PDF of docs/$(PAPER) against OLD=<git-ref> (see tools/diff.py)
 	@test -n "$(OLD)" || { echo "usage: make diff OLD=<git-ref> [PAPER=...]"; exit 1; }
-	@rm -rf build/$(PAPER)-diff && mkdir -p build/$(PAPER)-diff/old
-	# Materialize the whole document as it was, so --flatten can resolve the
-	# \input{}s on both sides. Diffing main.tex alone would show nothing: it is
-	# generated from the template, and the prose lives in text.tex.
-	git archive $(OLD) docs/$(PAPER) | tar -x -C build/$(PAPER)-diff/old --strip-components=2
-	@test -f build/$(PAPER)-diff/old/main.tex || { \
-	  echo "error: docs/$(PAPER) does not exist at $(OLD) — nothing to diff against."; \
-	  echo "       Pick a ref where the document already existed:"; \
-	  echo "         git log --oneline -- docs/$(PAPER)"; exit 1; }
-	latexdiff --flatten build/$(PAPER)-diff/old/main.tex docs/$(PAPER)/main.tex \
-	  > build/$(PAPER)-diff/main.tex
-	@cp docs/$(PAPER)/references.bib build/$(PAPER)-diff/
-	@cp docs/$(PAPER)/*.sty docs/$(PAPER)/*.cls docs/$(PAPER)/*.bst docs/$(PAPER)/orcid.pdf \
-	  build/$(PAPER)-diff/ 2>/dev/null || true
-	# Old assets first, current ones on top: a figure deleted since $(OLD) still
-	# resolves if latexdiff keeps its \includegraphics.
-	@cp -r build/$(PAPER)-diff/old/figures build/$(PAPER)-diff/old/tables \
-	  build/$(PAPER)-diff/old/logos build/$(PAPER)-diff/ 2>/dev/null || true
-	@cp -r docs/$(PAPER)/figures docs/$(PAPER)/tables docs/$(PAPER)/logos \
-	  build/$(PAPER)-diff/ 2>/dev/null || true
-	cd build/$(PAPER)-diff && latexmk -norc -pdf -interaction=nonstopmode main.tex
-	@echo "wrote build/$(PAPER)-diff/main.pdf"
+	$(PYTHON) tools/diff.py --paper $(PAPER) --old $(OLD)
 
 arxiv: check-generated  ## flat submission bundle for arXiv / IEEE PDF eXpress
 	$(MAKE) --no-print-directory paper PAPER=$(PAPER)

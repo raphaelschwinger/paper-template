@@ -307,7 +307,10 @@ the main document. Switching is a settings change, not a repository change.
 `make paper` compiles a document locally to `docs/<doc>/build/main.pdf`.
 `make diff OLD=<git-ref>` compiles a changes PDF against any earlier commit or
 tag — deletions struck through in red, additions underlined in blue — to
-`build/<doc>-diff/main.pdf`.
+`build/<doc>-diff/main.pdf`. It is built by `tools/diff.py`, which flattens both
+versions with `latexpand` and keeps changed tables and TikZ pictures as whole
+blocks (shown in their new form, with the caption marked), so the changes PDF
+still compiles after a large rewrite.
 
 CI does the same for every pull request that changes a document's `.tex`
 sources: it diffs the pull request against its target branch, uploads the
@@ -367,7 +370,7 @@ git config merge.ours.driver true
 | Add a bibliography entry | edit `references.bib`, then `make sync-bib` |
 | Lift a coauthor's bib entries | `make bib-absorb PAPER=<doc>` |
 | Word count | `make wordcount` |
-| Diff against an earlier version | `make diff OLD=<git-ref>` |
+| Changes PDF against an earlier version | `make diff OLD=<git-ref>` (see `tools/diff.py`) |
 | Release a version (PDF + changes PDF) | `git tag v0.3 && git push origin v0.3` |
 | Submission bundle (arXiv / PDF eXpress) | `make arxiv` |
 | Serve the notes site | `make notes` |
