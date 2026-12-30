@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import _common  # noqa: E402
 import check_generated  # noqa: E402
+import diff  # noqa: E402
 import materialize  # noqa: E402
 
 from paperkit import provenance  # noqa: E402
@@ -261,3 +262,60 @@ def test_table_escapes_latex_specials():
     assert _escape("a_b") == r"a\_b"
     assert _escape("100%") == r"100\%"
     assert _escape("a&b") == r"a\&b"
+
+
+# --- tools/diff.py: \IfFileExists guards are decided before flattening ------
+
+
+def test_diff_resolves_a_guard_whose_file_exists(tmp_path):
+    (tmp_path / "appendix.tex").write_text("x")
+    text = r"A\IfFileExists{appendix.tex}{\clearpage\input{appendix}}{none}B"
+    assert diff.resolve_guards(text, tmp_path) == r"A\clearpage\input{appendix}B"
+
+
+def test_diff_resolves_a_guard_whose_file_is_missing(tmp_path):
+    text = r"\IfFileExists{appendix.tex}{\input{appendix}}{\relax}"
+    assert diff.resolve_guards(text, tmp_path) == r"\relax"
+
+
+def test_diff_guard_accepts_a_name_without_extension(tmp_path):
+    (tmp_path / "appendix.tex").write_text("x")
+    assert diff.resolve_guards(r"\IfFileExists{appendix}{yes}{no}", tmp_path) == "yes"
+
+
+def test_diff_guard_keeps_nested_and_escaped_braces(tmp_path):
+    (tmp_path / "f.tex").write_text("x")
+    text = "\\IfFileExists{f}\n  {\\section{A \\{b\\}}\\def\\x#1{#1}}\n  {no}"
+    assert diff.resolve_guards(text, tmp_path) == r"\section{A \{b\}}\def\x#1{#1}"
+
+
+def test_diff_input_if_file_exists_keeps_the_input(tmp_path):
+    (tmp_path / "todos.tex").write_text("x")
+    text = r"\InputIfFileExists{todos}{\clearpage}{}"
+    assert diff.resolve_guards(text, tmp_path) == r"\clearpage\input{todos}"
+    assert diff.resolve_guards(text, tmp_path / "missing") == ""
+
+
+def test_diff_leaves_computed_and_commented_guards_alone(tmp_path):
+    computed = r"\newcommand\maybe[1]{\IfFileExists{#1}{\input{#1}}{}}"
+    commented = "% \\IfFileExists{a}{b}{c}\n"
+    assert diff.resolve_guards(computed, tmp_path) == computed
+    assert diff.resolve_guards(commented, tmp_path) == commented
+    assert diff.resolve_guards(commented, tmp_path) == commented
+
+
+# --- tools/diff.py: a length after a skip primitive stays out of the markup --
+
+
+def test_diff_unmarks_an_added_length():
+    assert diff.unmark_lengths("\\hskip \\DIFadd{0mm\n}\\vfill") == "\\hskip 0mm\n\\vfill"
+
+
+def test_diff_unmark_keeps_the_markup_on_following_words():
+    text = r"\vskip \DIFadd{-1.5pt Some new words}"
+    assert diff.unmark_lengths(text) == r"\vskip -1.5pt\DIFadd{ Some new words}"
+
+
+def test_diff_unmark_leaves_ordinary_markup_alone():
+    text = r"\DIFadd{3mm wide} and \hskip \DIFdel{about}"
+    assert diff.unmark_lengths(text) == text

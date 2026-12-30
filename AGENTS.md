@@ -96,6 +96,25 @@ make check        # everything CI checks
 
 `PAPER=` selects the document; it defaults to the first one under `docs/`.
 
+### Changes PDF (`make diff`)
+
+`make diff OLD=<ref>` (implemented in `tools/diff.py`) builds
+`build/<doc>-diff/main.pdf`. CI runs it for every pull request that edits a
+document's `.tex` sources (against the target branch), and pushing a `v*` tag
+attaches one against the previous tag to the GitHub release. It never passes
+`-shell-escape`, because CI compiles pull-request content. It must compile
+across thesis-scale rewrites, so:
+
+- Both versions are flattened with `latexpand --keep-comments`, never
+  `latexdiff --flatten`, and `\IfFileExists` guards are resolved per version first.
+- Tables (`tabular*`, `longtable`) and `tikzpicture` are whole blocks: shown in
+  the new form, with the float caption marked. Do not remove them from
+  `PICTURE_ENVS`; markup inside them does not compile.
+- A new macro whose argument is prose (like `\pbox`) goes into `TEXT_CMDS`,
+  otherwise changes inside it are invisible in the diff.
+- `tools/latexdiff-fixes.tex` demotes errors that deleted text legitimately
+  causes to warnings. It is loaded only by the diff, never by `make paper`.
+
 ## W&B is the only data source
 
 ```

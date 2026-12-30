@@ -1,0 +1,26 @@
+% Loaded by `make diff` just before \begin{document} of the latexdiff output.
+%
+% Text deleted since the old version can still refer to things that no longer
+% exist in the new preamble, and latexdiff can leave a list with every \item
+% deleted. Both are hard errors in a normal build; in a changes PDF they are
+% expected, so they are demoted to warnings here. Never loaded by `make paper`.
+\makeatletter
+% \gls{...} in deleted text whose acronym was removed from acronyms.tex.
+\@ifpackageloaded{glossaries-extra}{\glossariesextrasetup{undefaction=warn}}{}
+% A list whose items were all deleted ("Something's wrong--perhaps a missing \item").
+\def\@noitemerr{\@latex@warning{latexdiff: list left empty by a deletion}}
+% \DIFadd{...} around a changed display typesets its argument more than once, so
+% amsmath sees the row's \label twice ("Multiple \label's"). Keep the last one.
+% cleveref wraps this hook at \begin{document}, so it picks up this version.
+\@ifpackageloaded{amsmath}{\def\label@in@display{\gdef\df@label}}{}
+% Inside math, latexdiff splits a changed equation around brace groups such as
+% 1{-}\varepsilon and wraps each piece in its own \DIFadd{...}. Each piece then
+% becomes a TeX group, which tears \left[ ... \right] apart, and ulem cannot
+% underline math anyway. In math mode the markup is a plain colour switch with
+% no group: --math-markup=whole marks a changed equation as a whole, so blue
+% (added) and red (deleted) carry the meaning. Text mode is unchanged.
+\let\DIF@addtext\DIFadd
+\let\DIF@deltext\DIFdel
+\renewcommand{\DIFadd}[1]{\ifmmode\color{blue}#1\else\DIF@addtext{#1}\fi}
+\renewcommand{\DIFdel}[1]{\ifmmode\color{red}#1\else\DIF@deltext{#1}\fi}
+\makeatother
